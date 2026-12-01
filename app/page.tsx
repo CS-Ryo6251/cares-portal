@@ -310,10 +310,15 @@ async function getFacilities(searchParams: { [key: string]: string | undefined }
   const userLatitude = parseCoordinate(searchParams.lat)
   const userLongitude = parseCoordinate(searchParams.lng)
   const hasUserLocation = userLatitude !== null && userLongitude !== null
+  // The nationwide total already uses a planner estimate. Skip the preliminary
+  // 1,001-row count, which otherwise scans the welfare publication eligibility.
+  // Filtered searches retain exact counts for small result sets.
+  const hasDirectoryFilters = Boolean(searchParams.scheme || searchParams.area ||
+    searchParams.status || searchParams.service_type || searchParams.q)
 
   let query = supabase
     .from('cares_directory_listing')
-    .select('*', { count: 'estimated' })
+    .select('*', { count: hasDirectoryFilters ? 'estimated' : 'planned' })
     .order('is_owner_verified', { ascending: false })
     .order('completeness_score', { ascending: false, nullsFirst: false })
     .order('facility_name', { ascending: true })
